@@ -1,6 +1,6 @@
 -- Copyright 2026 Snap One, LLC. All rights reserved.
 
-COMMON_WEBSOCKET_VER = 18
+COMMON_WEBSOCKET_VER = 19
 
 require ('drivers-common-public.global.handlers')
 require ('drivers-common-public.global.timer')
@@ -574,6 +574,9 @@ function wsObject:ConnectionChanged (strStatus)
 
 	CancelTimer (self.timerPrefix .. 'Ping')
 	CancelTimer (self.timerPrefix .. 'PongResponse')
+
+	-- missed PONGs from a previous connection must not count towards closing this one
+	self.missedPongs = 0
 
 	if (self.connected) then
 		local pkt = self:MakeHeaders ()
