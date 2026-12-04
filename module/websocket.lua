@@ -323,9 +323,15 @@ function wsObject:MakeHeaders ()
 	end
 	self.key = C4:Base64Encode (self.key)
 
+	-- RFC 6455 4.1: Host carries the port only when it is not the default
+	local hostHeader = self.host
+	if (not ((self.protocol == 'ws' and self.port == 80) or (self.protocol == 'wss' and self.port == 443))) then
+		hostHeader = self.host .. ':' .. self.port
+	end
+
 	local headers = {
 		'GET ' .. self.resource .. ' HTTP/1.1',
-		'Host: ' .. self.host .. ':' .. self.port,
+		'Host: ' .. hostHeader,
 		'Cache-Control: no-cache',
 		'Pragma: no-cache',
 		'Connection: Upgrade',
