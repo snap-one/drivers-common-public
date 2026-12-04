@@ -537,7 +537,11 @@ function wsObject:Ping ()
 				self:Close ()
 			end
 		end
-		SetTimer (self.timerPrefix .. 'PongResponse', self.pongResponseTimeout * ONE_SECOND, _timer)
+		-- an unanswered PING keeps its deadline, since re-arming it on every PING never lets it
+		-- expire when pongResponseTimeout is at least pingInterval
+		if (Timer [self.timerPrefix .. 'PongResponse'] == nil) then
+			SetTimer (self.timerPrefix .. 'PongResponse', self.pongResponseTimeout * ONE_SECOND, _timer)
+		end
 
 		self:sendToNetwork (pkt)
 	end
