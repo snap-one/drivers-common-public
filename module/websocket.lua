@@ -122,8 +122,27 @@ function wsObject:new (url, additionalHeaders, wssOptions, keepAliveOptions)
 	end
 end
 
-function wsObject:delete ()
+function wsObject:delete (onComplete)
+	if (type (onComplete) ~= 'function') then
+		onComplete = nil
+	end
+
+	-- a second delete runs its callback after the earlier one and does not push back the close
+	if (self.deleteAfterClosing) then
+		if (onComplete) then
+			local earlier = self.onDeleteComplete
+			self.onDeleteComplete = function ()
+				if (earlier) then
+					earlier ()
+				end
+				onComplete ()
+			end
+		end
+		return nil
+	end
+
 	self.deleteAfterClosing = true
+	self.onDeleteComplete = onComplete
 	self:Close ()
 
 	self.metrics:SetCounter ('Delete')
@@ -156,7 +175,9 @@ function wsObject:Close ()
 	end
 
 	local _timer = function (timer)
-		C4:NetDisconnect (self.netBinding, self.port)
+		if (self.netBinding) then
+			C4:NetDisconnect (self.netBinding, self.port)
+		end
 		if (self.deleteAfterClosing) then
 			self.deleteAfterClosing = nil
 
@@ -171,7 +192,15 @@ function wsObject:Close ()
 				end
 			end
 
-			C4:SetBindingAddress (self.netBinding, '')
+			if (self.netBinding) then
+				C4:SetBindingAddress (self.netBinding, '')
+			end
+		end
+
+		local onComplete = self.onDeleteComplete
+		self.onDeleteComplete = nil
+		if (onComplete) then
+			onComplete ()
 		end
 	end
 
