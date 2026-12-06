@@ -315,12 +315,31 @@ end
 
 -- Functions below this line should not be called directly by users of this library
 
+-- SetBindingAddress (binding, '') does not free a binding for good, since the controller keeps
+-- resolving the host and fills the address back in, so the scan below never sees it as free
+-- again. Each endpoint keeps the bindings it has taken and a new socket reuses one no live
+-- socket owns, so reconnecting does not use up 6100 to 6199.
+local EndpointBindings = {}
+
 function wsObject:setupC4Connection ()
+	local endpoint = tostring (self.protocol) .. '://' .. tostring (self.host) .. ':' .. tostring (self.port)
+	local bindings = EndpointBindings [endpoint] or {}
+	EndpointBindings [endpoint] = bindings
+
+	for _, binding in ipairs (bindings) do
+		local owner = self.Sockets and self.Sockets [binding]
+		if (owner == nil or owner == self) then
+			self.netBinding = binding
+			break
+		end
+	end
+
 	local i = 6100
 	while (not self.netBinding and i < 6200) do
 		local checkAddress = C4:GetBindingAddress (i)
 		if (checkAddress == nil or checkAddress == '') then
 			self.netBinding = i
+			table.insert (bindings, i)
 		end
 		i = i + 1
 	end
