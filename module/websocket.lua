@@ -183,16 +183,18 @@ function wsObject:Close ()
 	return self
 end
 
-function wsObject:Send (s)
+function wsObject:Send (s, opcode)
+	-- 0x81 is a final text frame; pass 0x82 for a final binary frame
+	opcode = opcode or 0x81
 	if (self.connected) then
 		local len = string.len (s)
 		local lenstr
 		if (len <= 125) then
-			lenstr = string.char (0x81, bit.bor (len, 0x80))
+			lenstr = string.char (opcode, bit.bor (len, 0x80))
 		elseif (len <= 65535) then
-			lenstr = string.char (0x81, bit.bor (126, 0x80)) .. tohex (string.format ('%04X', len))
+			lenstr = string.char (opcode, bit.bor (126, 0x80)) .. tohex (string.format ('%04X', len))
 		else
-			lenstr = string.char (0x81, bit.bor (127, 0x80)) .. tohex (string.format ('%016X', len))
+			lenstr = string.char (opcode, bit.bor (127, 0x80)) .. tohex (string.format ('%016X', len))
 		end
 
 		local mask = {
