@@ -172,6 +172,9 @@ function wsObject:Close ()
 			end
 
 			C4:SetBindingAddress (self.netBinding, '')
+			-- the controller resolves a connection's host again every few minutes and would fill the
+			-- address back in, so the host is cleared too, which leaves the binding free for good
+			C4:CreateNetworkConnection (self.netBinding, '')
 		end
 	end
 
