@@ -1,6 +1,6 @@
 -- Copyright 2026 Snap One, LLC. All rights reserved.
 
-COMMON_WEBSOCKET_VER = 19
+COMMON_WEBSOCKET_VER = 20
 
 require ('drivers-common-public.global.handlers')
 require ('drivers-common-public.global.timer')
@@ -73,6 +73,10 @@ function wsObject:new (url, additionalHeaders, wssOptions, keepAliveOptions)
 		keepAliveOptions.pongResponseTimeout = 10
 	elseif (keepAliveOptions.pongResponseTimeout < 5) then
 		keepAliveOptions.pongResponseTimeout = 5
+	end
+
+	if (keepAliveOptions.pongResponseTimeout >= keepAliveOptions.pingInterval) then
+		keepAliveOptions.pongResponseTimeout = keepAliveOptions.pingInterval - 1
 	end
 
 	if (type (keepAliveOptions.missedPongsTrigger) ~= 'number') then
@@ -463,7 +467,7 @@ function wsObject:parseWSPacket ()
 				self.buf = ''
 				return
 			end
-			self.fragment = self.fragment .. thisFragment
+			self.fragment = (self.fragment or '') .. thisFragment
 		elseif (opcode == 0x01 or opcode == 0x02) then -- non-control frame, beginning of fragment
 			self.fragment = thisFragment
 		end
@@ -581,8 +585,9 @@ function wsObject:ConnectionChanged (strStatus)
 	CancelTimer (self.timerPrefix .. 'Ping')
 	CancelTimer (self.timerPrefix .. 'PongResponse')
 
-	-- missed PONGs from a previous connection must not count towards closing this one
 	self.missedPongs = 0
+	self.buf = ''
+	self.fragment = nil
 
 	if (self.connected) then
 		local pkt = self:MakeHeaders ()
