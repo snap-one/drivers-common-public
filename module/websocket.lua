@@ -528,6 +528,11 @@ function wsObject:parseHTTPPacket ()
 			if (self.Established) then
 				self:Established ()
 			end
+
+			-- the server's first frames can arrive in the same read as the upgrade response
+			if (self.running and string.len (self.buf) > 0) then
+				self:parseWSPacket ()
+			end
 		end
 	end
 end
